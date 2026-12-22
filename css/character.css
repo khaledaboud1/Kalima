@@ -1,0 +1,236 @@
+/* =========================================================
+   رفيق — مكوّن الشخصية التفاعلية
+   مستوحى من استوديو الشخصية التعليمية (ai_studio_code 23)
+   ========================================================= */
+
+.buddy {
+  --buddy-size: 240px;
+  --bubble-max: 300px;
+  --buddy-color: #DFA32B;
+  --buddy-glow: rgba(223, 163, 43, 0.22);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+  max-width: 480px;
+  direction: rtl;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------------- فقاعة الكلام ---------------- */
+.buddy-bubble {
+  position: relative;
+  z-index: 5;
+  width: max-content;
+  max-width: min(var(--bubble-max), 100%);
+  margin-bottom: 14px;
+  padding: 10px 15px;
+  background: #FFFCF4;
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 rgba(20, 18, 26, 0.12);
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: center bottom;
+}
+
+.buddy-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #FFFCF4;
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+  border-bottom-right-radius: 3px;
+}
+
+.buddy-bubble.is-hidden {
+  display: none;
+}
+
+.buddy-bubble.is-entering {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+}
+
+.buddy-bubble-text {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-ar, "Tajawal", sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.65;
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.buddy-caret {
+  display: none;
+  width: 2px;
+  height: 1.05em;
+  margin-inline-start: 2px;
+  background: var(--buddy-color);
+  vertical-align: -0.15em;
+  animation: buddy-caret 0.8s steps(2, start) infinite;
+}
+
+.buddy-bubble.is-typing .buddy-caret {
+  display: inline-block;
+}
+
+@keyframes buddy-caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* ---------------- المسرح ---------------- */
+.buddy-stage {
+  position: relative;
+  z-index: 2;
+  width: var(--buddy-size);
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.buddy-stage:active {
+  cursor: grabbing;
+}
+
+.buddy[data-interactive="false"] .buddy-stage {
+  cursor: default;
+  touch-action: auto;
+}
+
+.buddy-stage::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background-image: radial-gradient(circle, rgba(20, 18, 26, 0.13) 1.3px, transparent 1.5px);
+  background-size: 13px 13px;
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+  opacity: 0.75;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.buddy-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.buddy-shadow {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  width: 54%;
+  height: 8%;
+  margin-inline-start: -27%;
+  border-radius: 50%;
+  background: rgba(20, 18, 26, 0.14);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.1s linear;
+}
+
+.buddy-svg {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 5px 0 rgba(20, 18, 26, 0.18));
+}
+
+.buddy-svg .buddy-rig {
+  transform-box: view-box;
+  transform-origin: 120px 130px;
+}
+
+/* ---------------- الاسم ---------------- */
+.buddy-name {
+  position: relative;
+  z-index: 3;
+  margin-top: -2px;
+  padding: 2px 10px;
+  background: var(--paper, #FAF4E7);
+  border: 2px solid var(--ink);
+  border-inline-start: 4px solid var(--buddy-color);
+  border-radius: 5px;
+  font-family: var(--font-ar, "Tajawal", sans-serif);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 rgba(20, 18, 26, 0.14);
+  white-space: nowrap;
+}
+
+/* ---------------- نسخة مصغّرة ---------------- */
+.buddy[data-compact="true"] {
+  --bubble-max: 240px;
+  gap: 2px;
+}
+
+.buddy[data-compact="true"] .buddy-bubble {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 15px;
+}
+
+.buddy[data-compact="true"] .buddy-bubble::after {
+  width: 10px;
+  height: 10px;
+  bottom: -7px;
+  border-width: 0 2px 2px 0;
+}
+
+.buddy[data-compact="true"] .buddy-bubble-text {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.buddy[data-compact="true"] .buddy-name {
+  font-size: 10px;
+  padding: 1px 7px;
+}
+
+/* ---------------- ثابت بلا حركة ---------------- */
+.buddy[data-still="true"] .buddy-svg {
+  filter: drop-shadow(0 4px 0 rgba(20, 18, 26, 0.16));
+}
+
+.buddy[data-still="true"] .buddy-shadow {
+  transition: none;
+}
+
+/* ---------------- تقليل الحركة ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .buddy-bubble,
+  .buddy-shadow {
+    transition: none !important;
+  }
+  .buddy-caret {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رفيق — لوحة الشخصية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/character.css">
+<style>
+  body {
+    background:
+      radial-gradient(circle, rgba(20, 18, 26, 0.06) 1px, transparent 1.2px) 0 0 / 14px 14px,
+      var(--paper);
+    padding: 28px 24px 60px;
+  }
+  .sheet { max-width: 1080px; margin: 0 auto; }
+  .sheet-head {
+    display: flex; align-items: flex-end; gap: 14px;
+    padding-bottom: 14px; margin-bottom: 22px;
+    border-bottom: 2.5px solid var(--ink);
+  }
+  .sheet-head h1 { font-size: 30px; font-weight: 800; margin: 0; }
+  .sheet-head p { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .sheet-seal {
+    width: 54px; height: 54px; display: grid; place-items: center; flex: none;
+    background: var(--paper); color: var(--brand);
+    border: 2.5px solid var(--ink); border-radius: 14px;
+    box-shadow: 3px 4px 0 rgba(20, 18, 26, 0.24);
+    font-size: 32px; transform: rotate(-3deg);
+  }
+  .row-title {
+    display: flex; align-items: center; gap: 10px;
+    margin: 26px 0 12px; font-size: 15px; font-weight: 800;
+  }
+  .row-title i {
+    width: 10px; height: 10px; background: var(--brand);
+    border: 2px solid var(--ink); display: block;
+  }
+  .row-title small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .grid {
+    display: grid; gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+  }
+  .cell {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    gap: 2px; padding: 10px 8px 8px;
+    background: var(--paper);
+    border: 2.5px solid var(--ink); border-radius: 14px;
+    box-shadow: 4px 5px 0 rgba(20, 18, 26, 0.14);
+  }
+  .cell-tag {
+    margin-top: 4px; padding: 1px 8px;
+    background: var(--paper-2); border: 2px solid var(--ink); border-radius: 5px;
+    font-size: 10.5px; font-weight: 800; white-space: nowrap;
+  }
+  .cell .buddy { --bubble-max: 210px; }
+  .wide { grid-column: span 2; }
+  .note {
+    margin-top: 28px; padding: 14px 16px;
+    background: var(--paper); border: 2.5px solid var(--ink);
+    border-radius: 14px; box-shadow: 5px 6px 0 var(--accent);
+    font-size: 12.5px; font-weight: 700; line-height: 1.8;
+  }
+  .note b { color: var(--brand); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header class="sheet-head">
+    <span class="sheet-seal">ك</span>
+    <div>
+      <h1>رفيق — لوحة الشخصية</h1>
+      <p>نفس لغة الهوية: ورق كريمي، حبر كحلي، حدود سميكة، ظل صلب بلا تدرجات.</p>
+    </div>
+  </header>
+
+  <div class="row-title"><i></i> الحالات المزاجية <small>7 تعبيرات</small></div>
+  <div class="grid" id="moods"></div>
+
+  <div class="row-title"><i></i> الأشكال <small>5 أشكال بحدود حبر</small></div>
+  <div class="grid" id="shapes"></div>
+
+  <div class="row-title"><i></i> الإكسسوارات <small>6 قطع مرسومة بنفس الخط</small></div>
+  <div class="grid" id="accs"></div>
+
+  <div class="row-title"><i></i> الألوان <small>من لوحة التطبيق</small></div>
+  <div class="grid" id="colors"></div>
+
+  <div class="row-title"><i></i> الأحجام <small>الشريط الجانبي · البطاقة · التغذية الراجعة</small></div>
+  <div class="grid" id="sizes"></div>
+
+  <p class="note">
+    <b>ما تغيّر:</b> أُزيل التدرّج المخملي والتوهج والظل الناعم، وأُضيف حدّ حبر 3.4px، وظلّ صلب بمسافة 5px،
+    وهالة نقطية خفيفة تُطابق خلفيات الدفتر. حُذف الفم وأُضيف فم صغير يتغيّر مع الحالة،
+    وكل إكسسوار صار مسطّحًا بحدود حبر وألوان من الهوية الدافئة: خردلي <b>#DFA32B</b> للجسم، طيني <b>#B4522F</b>، أخضر <b>#3E7D5B</b>.
+  </p>
+</div>
+
+<script src="js/character.js"></script>
+<script>
+  const MOODS = [
+    ['idle', 'طبيعي'], ['explaining', 'يشرح'], ['thinking', 'يفكّر'],
+    ['happy', 'سعيد'], ['oops', 'تشجيع'], ['curious', 'فضولي'], ['sleep', 'نائم'],
+  ];
+  const SHAPES = [
+    ['cloud', 'سحابة'], ['dome', 'قبة'], ['squircle', 'مربّع ناعم'],
+    ['triangle', 'مثلث'], ['teardrop', 'قطرة'],
+  ];
+  const ACCS = [
+    ['beret', 'قبعة الرسام'], ['glasses', 'نظارة'], ['shades', 'نظارة شمسية'],
+    ['gradcap', 'قبعة تخرج'], ['bulb', 'مصباح'], ['none', 'بلا إكسسوار'],
+  ];
+  const COLORS = [
+    ['#DFA32B', 'خردلي'], ['#B4522F', 'طيني'], ['#3E7D5B', 'أخضر'], ['#6E4B63', 'برقوقي'],
+  ];
+
+  function cell(host, label) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    const stage = document.createElement('div');
+    c.appendChild(stage);
+    const tag = document.createElement('span');
+    tag.className = 'cell-tag';
+    tag.textContent = label;
+    c.appendChild(tag);
+    host.appendChild(c);
+    return stage;
+  }
+
+  const moods = document.getElementById('moods');
+  MOODS.forEach(([mood, label]) => {
+    const stage = cell(moods, label);
+    Buddy.mount(stage, {
+      mood, height: 128, compact: true, bubble: false, name: false,
+      still: true, interactive: false, acc: 'beret',
+    });
+  });
+
+  const shapes = document.getElementById('shapes');
+  SHAPES.forEach(([shape, label]) => {
+    const stage = cell(shapes, label);
+    Buddy.mount(stage, {
+      shape, height: 128, compact: true, bubble: false, name: false,
+      still: true, interactive: false, mood: 'idle',
+    });
+  });
+
+  const accs = document.getElementById('accs');
+  ACCS.forEach(([acc, label]) => {
+    const stage = cell(accs, label);
+    Buddy.mount(stage, {
+      acc: acc === 'none' ? 'none' : acc, height: 128, compact: true,
+      bubble: false, name: false, still: true, interactive: false, mood: 'explaining',
+    });
+  });
+
+  const colors = document.getElementById('colors');
+  COLORS.forEach(([color, label]) => {
+    const stage = cell(colors, label);
+    Buddy.mount(stage, {
+      color, height: 128, compact: true, bubble: false, name: false,
+      still: true, interactive: false, mood: 'happy', acc: 'beret',
+    });
+  });
+
+  const sizes = document.getElementById('sizes');
+  [['138', 'الشريط الجانبي'], ['226', 'البطاقة'], ['92', 'التغذية']].forEach(([h, label]) => {
+    const stage = cell(sizes, label);
+    Buddy.mount(stage, {
+      height: Number(h), compact: Number(h) < 140, bubble: false, name: false,
+      still: true, interactive: false, mood: 'idle',
+    });
+  });
+</script>
+</body>
+</html>

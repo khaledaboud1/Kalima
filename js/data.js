@@ -1,0 +1,210 @@
+/* =========================================================
+   بيانات ثابتة: كلمات مساعدة، صفحة تجريبية، إنجازات، متجر
+   لا إيموجي في أي مكان. كل كلمة في الصفحة التجريبية لها ٥ جمل.
+   ========================================================= */
+
+/* ---------- كلمات شائعة: تُستخدم كمشتّتات وكتعويض ---------- */
+const COMMON_WORDS = [
+  ['time', 'وقت', 'تايم', 'I have time.', 'لديّ وقت.'],
+  ['day', 'يوم', 'دَي', 'The day is long.', 'اليوم طويل.'],
+  ['night', 'ليل', 'نايت', 'The night is calm.', 'الليل هادئ.'],
+  ['water', 'ماء', 'ووتر', 'I drink water.', 'أشرب الماء.'],
+  ['food', 'طعام', 'فود', 'The food is good.', 'الطعام جيد.'],
+  ['book', 'كتاب', 'بوك', 'This book is new.', 'هذا الكتاب جديد.'],
+  ['word', 'كلمة', 'وورد', 'The word is easy.', 'الكلمة سهلة.'],
+  ['page', 'صفحة', 'بايج', 'I read one page.', 'أقرأ صفحة واحدة.'],
+  ['house', 'منزل', 'هاوس', 'The house is small.', 'المنزل صغير.'],
+  ['school', 'مدرسة', 'سكول', 'The school is near.', 'المدرسة قريبة.'],
+  ['friend', 'صديق', 'فرند', 'My friend is here.', 'صديقي هنا.'],
+  ['family', 'عائلة', 'فاملي', 'My family is kind.', 'عائلتي طيبة.'],
+  ['work', 'عمل', 'وورك', 'Work starts today.', 'العمل يبدأ اليوم.'],
+  ['city', 'مدينة', 'سيتي', 'The city is big.', 'المدينة كبيرة.'],
+  ['road', 'طريق', 'رود', 'The road is wide.', 'الطريق واسع.'],
+  ['tree', 'شجرة', 'تري', 'The tree is tall.', 'الشجرة طويلة.'],
+  ['flower', 'زهرة', 'فلاور', 'The flower is red.', 'الزهرة حمراء.'],
+  ['sun', 'شمس', 'صن', 'The sun is bright.', 'الشمس ساطعة.'],
+  ['rain', 'مطر', 'رين', 'The rain is cold.', 'المطر بارد.'],
+  ['wind', 'ريح', 'ويند', 'The wind is soft.', 'الريح لطيفة.'],
+  ['hand', 'يد', 'هاند', 'My hand is clean.', 'يدي نظيفة.'],
+  ['eye', 'عين', 'آي', 'My eye is tired.', 'عيني متعبة.'],
+  ['heart', 'قلب', 'هارت', 'Her heart is warm.', 'قلبها دافئ.'],
+  ['mind', 'عقل', 'مايند', 'The mind is strong.', 'العقل قوي.'],
+  ['light', 'ضوء', 'لايت', 'The light is soft.', 'الضوء خفيف.'],
+  ['color', 'لون', 'كالر', 'The color is blue.', 'اللون أزرق.'],
+  ['sound', 'صوت', 'ساوند', 'The sound is low.', 'الصوت منخفض.'],
+  ['music', 'موسيقى', 'ميوزك', 'The music is nice.', 'الموسيقى جميلة.'],
+  ['story', 'قصة', 'ستوري', 'The story is short.', 'القصة قصيرة.'],
+  ['question', 'سؤال', 'كوِستشن', 'I have a question.', 'لديّ سؤال.'],
+  ['answer', 'جواب', 'أنسر', 'The answer is clear.', 'الجواب واضح.'],
+  ['child', 'طفل', 'تشايلد', 'The child is happy.', 'الطفل سعيد.'],
+  ['teacher', 'معلّم', 'تيتشر', 'The teacher is kind.', 'المعلّم طيب.'],
+  ['student', 'طالب', 'ستيودنت', 'The student reads.', 'الطالب يقرأ.'],
+  ['morning', 'صباح', 'مورننغ', 'The morning is fresh.', 'الصباح منعش.'],
+  ['evening', 'مساء', 'إفننغ', 'The evening is quiet.', 'المساء هادئ.'],
+  ['week', 'أسبوع', 'ويك', 'The week is short.', 'الأسبوع قصير.'],
+  ['year', 'سنة', 'يير', 'The year is new.', 'السنة جديدة.'],
+  ['home', 'بيت', 'هوم', 'I am at home.', 'أنا في البيت.'],
+  ['name', 'اسم', 'نيم', 'My name is Nour.', 'اسمي نور.'],
+  ['door', 'باب', 'دور', 'The door is open.', 'الباب مفتوح.'],
+  ['window', 'نافذة', 'ويندو', 'The window is wide.', 'النافذة واسعة.'],
+  ['table', 'طاولة', 'تيبل', 'The table is clean.', 'الطاولة نظيفة.'],
+  ['chair', 'كرسي', 'تشير', 'The chair is old.', 'الكرسي قديم.'],
+  ['small', 'صغير', 'سمول', 'The box is small.', 'الصندوق صغير.'],
+  ['big', 'كبير', 'بيغ', 'The room is big.', 'الغرفة كبيرة.'],
+  ['good', 'جيد', 'غود', 'The plan is good.', 'الخطة جيدة.'],
+  ['new', 'جديد', 'نيو', 'The idea is new.', 'الفكرة جديدة.'],
+  ['old', 'قديم', 'أولد', 'The wall is old.', 'الجدار قديم.'],
+  ['quiet', 'هادئ', 'كوايت', 'The place is quiet.', 'المكان هادئ.'],
+  ['warm', 'دافئ', 'وورم', 'The tea is warm.', 'الشاي دافئ.'],
+  ['cold', 'بارد', 'كولد', 'The air is cold.', 'الهواء بارد.'],
+  ['open', 'يفتح', 'أوبن', 'I open the book.', 'أفتح الكتاب.'],
+  ['walk', 'يمشي', 'ووك', 'We walk together.', 'نمشي معًا.'],
+  ['read', 'يقرأ', 'ريد', 'I read every day.', 'أقرأ كل يوم.'],
+  ['write', 'يكتب', 'رايت', 'I write a note.', 'أكتب ملاحظة.'],
+  ['speak', 'يتكلم', 'سبيك', 'I speak slowly.', 'أتكلم ببطء.'],
+  ['listen', 'يستمع', 'ليسن', 'I listen carefully.', 'أستمع بانتباه.'],
+  ['learn', 'يتعلم', 'ليرن', 'We learn words.', 'نتعلم كلمات.'],
+  ['know', 'يعرف', 'نو', 'I know the word.', 'أعرف الكلمة.'],
+  ['think', 'يفكر', 'ثينك', 'I think slowly.', 'أفكر بهدوء.'],
+  ['see', 'يرى', 'سي', 'I see the tree.', 'أرى الشجرة.'],
+  ['hear', 'يسمع', 'هير', 'I hear the birds.', 'أسمع الطيور.'],
+  ['help', 'يساعد', 'هيلب', 'I help my friend.', 'أساعد صديقي.'],
+  ['love', 'يحب', 'لاف', 'I love this book.', 'أحب هذا الكتاب.'],
+  ['live', 'يعيش', 'ليف', 'They live here.', 'يعيشون هنا.'],
+  ['make', 'يصنع', 'ميك', 'I make tea.', 'أصنع الشاي.'],
+  ['find', 'يجد', 'فايند', 'I find the key.', 'أجد المفتاح.'],
+  ['give', 'يعطي', 'غيف', 'I give a gift.', 'أعطي هدية.'],
+  ['take', 'يأخذ', 'تيك', 'I take the book.', 'آخذ الكتاب.'],
+  ['come', 'يأتي', 'كم', 'Come with me.', 'تعال معي.'],
+  ['go', 'يذهب', 'غو', 'I go to work.', 'أذهب إلى العمل.'],
+].map(([en, ar, say, sentence, sentenceAr]) => ({ en, ar, say, sentence, sentenceAr }));
+
+/* ---------- صفحة تجريبية أصلية ---------- */
+function demoWord(en, ar, say, forms, sentences) {
+  return { en, ar, say, forms, sentences };
+}
+
+const DEMO_SOURCE = {
+  kind: 'text',
+  title: 'حديقة نور',
+  demo: true,
+  pageText: 'Every morning, Nour walks to the small garden near the street and her house. She has seeds and water. The garden is quiet. The soil is wet, and the plants are small. She waters the plants. Her neighbor sits on the old bench. They watch the birds. Nour goes home with a happy heart.',
+  pageTranslation: 'كل صباح، تمشي نور إلى الحديقة الصغيرة القريبة من الشارع ومنزلها. تحمل بذورًا وماءً. الحديقة هادئة. التراب مبلل، والنباتات صغيرة. تسقي النباتات. يجلس جارها على المقعد القديم. يراقبان الطيور. تعود نور إلى منزلها بقلب سعيد.',
+  units: [
+    {
+      title: 'صباح في الحديقة',
+      words: [
+        demoWord('morning', 'صباح', 'مورننغ', ['mornings'], [
+          { en: 'The morning is quiet.', ar: 'الصباح هادئ.' },
+          { en: 'I read in the morning.', ar: 'أقرأ في الصباح.' },
+          { en: 'She walks in the morning.', ar: 'تمشي في الصباح.' },
+          { en: 'The morning is cold.', ar: 'الصباح بارد.' },
+          { en: 'Good morning, my friend.', ar: 'صباح الخير يا صديقي.' },
+        ]),
+        demoWord('garden', 'حديقة', 'غاردن', ['gardens'], [
+          { en: 'The garden is small.', ar: 'الحديقة صغيرة.' },
+          { en: 'I see a garden.', ar: 'أرى حديقة.' },
+          { en: 'The garden is near my house.', ar: 'الحديقة قريبة من منزلي.' },
+          { en: 'She waters the garden.', ar: 'تسقي الحديقة.' },
+          { en: 'The garden is beautiful.', ar: 'الحديقة جميلة.' },
+        ]),
+        demoWord('house', 'منزل', 'هاوس', ['houses'], [
+          { en: 'My house is small.', ar: 'منزلي صغير.' },
+          { en: 'The house is near.', ar: 'المنزل قريب.' },
+          { en: 'I go to my house.', ar: 'أذهب إلى منزلي.' },
+          { en: 'Her house is new.', ar: 'منزلها جديد.' },
+          { en: 'The house has a door.', ar: 'للمنزل باب.' },
+        ]),
+        demoWord('seeds', 'بذور', 'سيدز', ['seed'], [
+          { en: 'She has seeds.', ar: 'لديها بذور.' },
+          { en: 'The seeds are small.', ar: 'البذور صغيرة.' },
+          { en: 'I put seeds in the soil.', ar: 'أضع بذورًا في التراب.' },
+          { en: 'The seeds need water.', ar: 'البذور تحتاج ماءً.' },
+          { en: 'These are new seeds.', ar: 'هذه بذور جديدة.' },
+        ]),
+        demoWord('quiet', 'هادئ', 'كوايت', ['quieter', 'quietly'], [
+          { en: 'The street is quiet.', ar: 'الشارع هادئ.' },
+          { en: 'The house is quiet.', ar: 'المنزل هادئ.' },
+          { en: 'It is very quiet.', ar: 'إنه هادئ جدًا.' },
+          { en: 'The garden is quiet in the morning.', ar: 'الحديقة هادئة في الصباح.' },
+          { en: 'I like a quiet place.', ar: 'أحب مكانًا هادئًا.' },
+        ]),
+        demoWord('soil', 'تراب', 'سويل', ['soils'], [
+          { en: 'The soil is wet.', ar: 'التراب مبلل.' },
+          { en: 'The soil is brown.', ar: 'التراب بنّي.' },
+          { en: 'Seeds need soil.', ar: 'البذور تحتاج ترابًا.' },
+          { en: 'I put my hand in the soil.', ar: 'أضع يدي في التراب.' },
+          { en: 'The plants are in the soil.', ar: 'النباتات في التراب.' },
+        ]),
+      ],
+    },
+    {
+      title: 'الحيّ والجار',
+      words: [
+        demoWord('plants', 'نباتات', 'بلانتس', ['plant', 'planted'], [
+          { en: 'The plants are small.', ar: 'النباتات صغيرة.' },
+          { en: 'She waters the plants.', ar: 'تسقي النباتات.' },
+          { en: 'The plants need water.', ar: 'النباتات تحتاج ماءً.' },
+          { en: 'I see green plants.', ar: 'أرى نباتات خضراء.' },
+          { en: 'The plants are in the garden.', ar: 'النباتات في الحديقة.' },
+        ]),
+        demoWord('neighbor', 'جار', 'نَيبر', ['neighbors', 'neighbour', 'neighbours'], [
+          { en: 'My neighbor is kind.', ar: 'جاري طيب.' },
+          { en: 'The neighbor is here.', ar: 'الجار هنا.' },
+          { en: 'I say hello to my neighbor.', ar: 'أسلّم على جاري.' },
+          { en: 'Her neighbor has a dog.', ar: 'لدى جارها كلب.' },
+          { en: 'The neighbor is in the garden.', ar: 'الجار في الحديقة.' },
+        ]),
+        demoWord('street', 'شارع', 'ستريت', ['streets'], [
+          { en: 'The street is long.', ar: 'الشارع طويل.' },
+          { en: 'The street is quiet.', ar: 'الشارع هادئ.' },
+          { en: 'My house is on this street.', ar: 'منزلي في هذا الشارع.' },
+          { en: 'I walk in the street.', ar: 'أمشي في الشارع.' },
+          { en: 'The street is near the garden.', ar: 'الشارع قريب من الحديقة.' },
+        ]),
+        demoWord('bench', 'مقعد', 'بنتش', ['benches'], [
+          { en: 'The bench is old.', ar: 'المقعد قديم.' },
+          { en: 'He sits on the bench.', ar: 'يجلس على المقعد.' },
+          { en: 'There is a bench in the garden.', ar: 'يوجد مقعد في الحديقة.' },
+          { en: 'I sit on the bench.', ar: 'أجلس على المقعد.' },
+          { en: 'The bench is next to the tree.', ar: 'المقعد بجانب الشجرة.' },
+        ]),
+        demoWord('birds', 'طيور', 'بيردز', ['bird'], [
+          { en: 'The birds are here.', ar: 'الطيور هنا.' },
+          { en: 'I hear the birds.', ar: 'أسمع الطيور.' },
+          { en: 'The birds are small.', ar: 'الطيور صغيرة.' },
+          { en: 'She watches the birds.', ar: 'تراقب الطيور.' },
+          { en: 'The birds sing in the morning.', ar: 'تغرّد الطيور في الصباح.' },
+        ]),
+        demoWord('heart', 'قلب', 'هارت', ['hearts'], [
+          { en: 'Her heart is happy.', ar: 'قلبها سعيد.' },
+          { en: 'The heart is warm.', ar: 'القلب دافئ.' },
+          { en: 'I have a big heart.', ar: 'لديّ قلب كبير.' },
+          { en: 'She has a kind heart.', ar: 'لديها قلب طيب.' },
+          { en: 'My heart is quiet.', ar: 'قلبي هادئ.' },
+        ]),
+      ],
+    },
+  ],
+  questions: [
+    { q: 'إلى أين تمشي نور كل صباح؟', options: ['إلى الحديقة', 'إلى المدرسة', 'إلى السوق'], answer: 0 },
+    { q: 'ماذا تحمل نور معها؟', options: ['بذورًا وماءً', 'كتابًا وقلمًا', 'سلة فاكهة'], answer: 0 },
+    { q: 'كيف حال الحديقة في الصباح؟', options: ['هادئة', 'مزدحمة وصاخبة', 'مغلقة'], answer: 0 },
+    { q: 'كيف حال التراب؟', options: ['مبلل', 'جاف', 'متجمد'], answer: 0 },
+    { q: 'ماذا تسقي نور؟', options: ['النباتات', 'الشارع', 'المقعد'], answer: 0 },
+    { q: 'أين يجلس الجار؟', options: ['على المقعد القديم', 'على الأرض', 'داخل المنزل'], answer: 0 },
+    { q: 'ماذا يفعل الاثنان أثناء الجلوس؟', options: ['يراقبان الطيور', 'يقرآن كتابًا', 'يعملان في الحديقة'], answer: 0 },
+    { q: 'بماذا تعود نور إلى منزلها؟', options: ['بقلب سعيد', 'بقلب حزين', 'بلا شيء'], answer: 0 },
+  ],
+};
+
+const SOURCE_COLORS = [
+  { color: '#B4522F', shadow: '#8C3B1F' },
+  { color: '#6E4B63', shadow: '#50344A' },
+  { color: '#3E7D5B', shadow: '#2B5C43' },
+  { color: '#A8740F', shadow: '#7E560B' },
+];
+
+function sourceColor(i) {
+  return SOURCE_COLORS[i % SOURCE_COLORS.length];
+}
