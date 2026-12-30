@@ -17,6 +17,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
         android.content.SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("enabled", true)) return;
         if (!prefs.getBoolean("remaining", false)) return;
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
         if (today.equals(prefs.getString("lastUseDay", ""))) return;
@@ -26,8 +27,8 @@ public final class ReminderReceiver extends BroadcastReceiver {
                 ? new Notification.Builder(context, MainActivity.CHANNEL)
                 : new Notification.Builder(context);
         builder.setSmallIcon(com.kalima.app.R.mipmap.ic_launcher)
-                .setContentTitle("كلمة تنتظرك")
-                .setContentText("لديك كلمات متبقية. خمس دقائق اليوم تكفي لتبقى قريبًا من هدفك.")
+                .setContentTitle("هناك كلمات بانتظارك…")
+                .setContentText("خمس دقائق اليوم تكفي لتبقى قريبًا من هدفك.")
                 .setContentIntent(pending)
                 .setAutoCancel(true)
                 .setPriority(Notification.PRIORITY_DEFAULT);

@@ -233,6 +233,10 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(this, ReminderReceiver.class);
         PendingIntent pending = PendingIntent.getBroadcast(this, 41, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (!getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("enabled", true)) {
+            alarms.cancel(pending);
+            return;
+        }
         Calendar next = Calendar.getInstance();
         next.set(Calendar.HOUR_OF_DAY, 12);
         next.set(Calendar.MINUTE, 0);
@@ -240,6 +244,11 @@ public final class MainActivity extends Activity {
         next.set(Calendar.MILLISECOND, 0);
         if (next.getTimeInMillis() <= System.currentTimeMillis()) next.add(Calendar.DAY_OF_YEAR, 1);
         alarms.setInexactRepeating(AlarmManager.RTC_WAKEUP, next.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pending);
+    }
+
+    private void refreshProfileIfOpen() {
+        if (webView == null) return;
+        webView.evaluateJavascript("if (window.App && App.tab === 'profile' && typeof App.refresh === 'function') App.refresh();", null);
     }
 
     private static WebResourceResponse missingAsset() {
@@ -258,6 +267,11 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_NOTIFICATIONS) {
+            if (getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("enabled", true)) scheduleReminder();
+            refreshProfileIfOpen();
+            return;
+        }
         if (requestCode != REQUEST_AUDIO || pendingAudioRequest == null) return;
         android.webkit.PermissionRequest request = pendingAudioRequest;
         pendingAudioRequest = null;
@@ -312,6 +326,8 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
+        scheduleReminder();
+        refreshProfileIfOpen();
     }
 
     @Override
@@ -437,21 +453,41 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean speak(String text, float rate) {
-            if (!speechReady || text == null || text.trim().isEmpty()
-                    || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
-            float speed = Math.max(0.5f, Math.min(2.0f, rate));
-            runOnUiThread(() -> {
-                if (!speechReady) return;
-                speech.setSpeechRate(speed);
-                speech.setPitch(1.05f);
-                speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kalima-word");
-            });
-            return true;
+            return speakWith(text, rate, 1.05f, "en-US", "kalima-word");
+        }
+
+        /* نطق قصير لرفيق بالعربية (أو أي لغة) مع سرعة ونبرة حسب الصوت المختار */
+        @JavascriptInterface
+        public boolean speakText(String text, float rate, float pitch, String lang) {
+            return speakWith(text, rate, pitch, lang, "kalima-voice");
         }
 
         @JavascriptInterface
         public void stopSpeaking() {
             runOnUiThread(() -> { if (speech != null) speech.stop(); });
+        }
+
+        @JavascriptInterface
+        public boolean hasNotificationPermission() {
+            return Build.VERSION.SDK_INT < 33
+                    || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        /* تفعيل/تعطيل التذكير اليومي من إعدادات التطبيق */
+        @JavascriptInterface
+        public void setReminders(boolean enabled) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("enabled", enabled).apply();
+            scheduleReminder();
+            if (enabled && !hasNotificationPermission()) {
+                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS));
+            }
+        }
+
+        /* مزامنة حالة المفتاح عند فتح التطبيق دون طلب إذن جديد */
+        @JavascriptInterface
+        public void applyReminders(boolean enabled) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("enabled", enabled).apply();
+            scheduleReminder();
         }
 
         @JavascriptInterface
@@ -462,5 +498,32 @@ public final class MainActivity extends Activity {
                     .apply();
             scheduleReminder();
         }
+    }
+
+    private boolean speakWith(String text, float rate, float pitch, String lang, String utteranceId) {
+        final TextToSpeech tts = speech;
+        if (!speechReady || tts == null || text == null || text.trim().isEmpty()
+                || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
+        Locale locale = Locale.US;
+        if (lang != null && lang.toLowerCase(Locale.ROOT).startsWith("ar")) locale = new Locale("ar");
+        int available;
+        try {
+            available = tts.isLanguageAvailable(locale);
+        } catch (Exception error) {
+            return false;
+        }
+        if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) return false;
+        final Locale useLocale = locale;
+        float speed = Math.max(0.5f, Math.min(2.2f, rate > 0 ? rate : 1f));
+        float tone = Math.max(0.5f, Math.min(2.0f, pitch > 0 ? pitch : 1f));
+        runOnUiThread(() -> {
+            if (!speechReady || speech == null) return;
+            int res = speech.setLanguage(useLocale);
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) return;
+            speech.setSpeechRate(speed);
+            speech.setPitch(tone);
+            speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+        });
+        return true;
     }
 }

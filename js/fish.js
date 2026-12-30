@@ -1,14 +1,14 @@
 /* =========================================================
    صوت Fish Audio: نطق بشري للكلمات والجمل الإنجليزية
    - المفتاح يُحفظ في متصفحك فقط داخل Store.s.fish
-   - POST {base}/v1/tts  (Authorization: Bearer، model: s3-pro-free، JSON)
+   - POST {base}/v1/tts  (Authorization: Bearer، model: s2.1-pro-free، JSON)
    - عند غياب المفتاح أو فشل أي طلب: نطق المتصفح المحلي تلقائيًا
    - ذاكرة مؤقتة لملفات الصوت حتى لا يتكرر الطلب لنفس النص
    ========================================================= */
 
 const Fish = {
   defaultBase: 'https://api.fish.audio',
-  defaultModel: 's3-pro-free',
+  defaultModel: 's2.1-pro-free',
   defaultVoice: '933563129e564b19a115bedd57b7406a',
   maxCache: 40,
   maxStoredCache: 120,
@@ -28,7 +28,8 @@ const Fish = {
     if (!Store.s.fish || typeof Store.s.fish !== 'object') Store.s.fish = {};
     const f = Store.s.fish;
     if (typeof f.key !== 'string') f.key = '';
-    if (!f.model) f.model = this.defaultModel;
+    /* نرحّل أي إعداد قديم s3-pro-free إلى النموذج المختار s2.1-pro-free */
+    if (!f.model || f.model === 's3-pro-free') f.model = this.defaultModel;
     if (!f.voice) f.voice = this.defaultVoice;
     if (!f.base) f.base = this.defaultBase;
     return f;

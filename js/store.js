@@ -3,6 +3,8 @@
    ========================================================= */
 
 const KEY = 'kalima.v1';
+/* أقصى فاصل بين مراجعتين: سنة واحدة، حتى لا تتضخم المواعيد مع مرور الوقت */
+const MAX_INTERVAL = 365;
 
 const DEFAULT_STATE = {
   name: 'متعلّم',
@@ -14,11 +16,14 @@ const DEFAULT_STATE = {
   ai: { key: '', model: 'gemini-3.5-flash-lite', base: 'https://generativelanguage.googleapis.com' },
   fish: {
     key: '',
-    model: 's3-pro-free',
+    model: 's2.1-pro-free',
     voice: '933563129e564b19a115bedd57b7406a',
     base: 'https://api.fish.audio',
   },
   snd: true,
+  buddyVoice: 'calm',  // صوت رفيق: off / calm / cheer / deep / quick
+  reminders: true,     // التذكير اليومي على أندرويد
+  devApi: false,       // تُفتح إعدادات API فقط بعد كتابة api في نهاية الاسم
   activity: {},
   usage: { lastUseAt: 0, lastUseDay: null, remaining: false },
   onboarded: false,
@@ -62,19 +67,34 @@ const Store = {
       this.s.ai.model = DEFAULT_STATE.ai.model;
     }
     this.s.fish = { ...DEFAULT_STATE.fish, ...(this.s.fish || {}) };
-    if (!this.s.fish.model) this.s.fish.model = DEFAULT_STATE.fish.model;
+    /* نرحّل النموذج المحفوظ القديم s3-pro-free إلى النموذج المختار s2.1-pro-free */
+    if (!this.s.fish.model || this.s.fish.model === 's3-pro-free') this.s.fish.model = DEFAULT_STATE.fish.model;
     if (!this.s.fish.voice) this.s.fish.voice = DEFAULT_STATE.fish.voice;
     if (!this.s.fish.base) this.s.fish.base = DEFAULT_STATE.fish.base;
+    if (typeof this.s.buddyVoice !== 'string' || !BUDDY_VOICES.some(v => v.id === this.s.buddyVoice)) {
+      this.s.buddyVoice = DEFAULT_STATE.buddyVoice;
+    }
+    this.s.reminders = this.s.reminders !== false;
+    this.s.devApi = !!this.s.devApi;
     this.s.stages = (this.s.stages && typeof this.s.stages === 'object') ? this.s.stages : {};
     this.s.srs = (this.s.srs && typeof this.s.srs === 'object') ? this.s.srs : {};
     this.s.activity = (this.s.activity && typeof this.s.activity === 'object') ? this.s.activity : {};
     this.s.usage = { ...DEFAULT_STATE.usage, ...(this.s.usage || {}) };
 
-    /* تنظيف أي مفاتيح قديمة لمصادر محذوفة */
+    /* تنظيف أي مفاتيح قديمة لمصادر محذوفة، وتهذيب أي فاصل ضخم محفوظ سابقًا */
     const ids = new Set(this.s.sources.map(src => src.id));
     Object.keys(this.s.stages).forEach(id => { if (!ids.has(id)) delete this.s.stages[id]; });
     Object.keys(this.s.srs).forEach(k => {
-      if (!ids.has(k.split('|')[0])) delete this.s.srs[k];
+      if (!ids.has(k.split('|')[0])) { delete this.s.srs[k]; return; }
+      const r = this.s.srs[k];
+      if (!r || typeof r !== 'object') { delete this.s.srs[k]; return; }
+      const interval = Math.max(0, Number(r.interval) || 0);
+      if (interval > MAX_INTERVAL) {
+        r.interval = MAX_INTERVAL;
+        const last = Number(r.last) || Date.now();
+        const maxDue = last + MAX_INTERVAL * DAY_MS;
+        if (Number(r.due) > maxDue) r.due = maxDue;
+      }
     });
 
     this.save();
@@ -161,8 +181,8 @@ const Store = {
   rateWord(sourceId, word, rating) {
     const key = Curriculum.srsKey(sourceId, word);
     const prev = this.s.srs[key] || null;
-    const next = scheduleWord(prev, rating);
     const now = Date.now();
+    const next = scheduleWord(prev, rating, now);
     this.s.srs[key] = {
       ...next,
       learned: !!((prev && prev.learned) || rating > 0),
@@ -177,7 +197,7 @@ const Store = {
 
   previewRating(sourceId, word, rating) {
     const prev = this.s.srs[Curriculum.srsKey(sourceId, word)] || null;
-    return scheduleWord(prev, rating);
+    return scheduleWord(prev, rating, Date.now());
   },
 
   wordState(sourceId, word) {
@@ -192,6 +212,9 @@ const Store = {
       ai: { ...(this.s.ai || DEFAULT_STATE.ai) },
       fish: { ...(this.s.fish || DEFAULT_STATE.fish) },
       snd: this.s.snd,
+      buddyVoice: this.s.buddyVoice,
+      reminders: this.s.reminders,
+      devApi: this.s.devApi,
       activity: {},
       usage: { lastUseAt: 0, lastUseDay: null, remaining: false },
       onboarded: true,
@@ -208,10 +231,11 @@ const Store = {
 };
 
 /* ---------- خوارزمية بسيطة شبيهة بأنكي ---------- */
-function scheduleWord(prev, rating) {
+function scheduleWord(prev, rating, now) {
   const p = prev || {};
+  const at = Number(now) || Date.now();
   let ease = clamp(Number(p.ease) || 2.5, 1.3, 3.0);
-  let interval = Math.max(0, Number(p.interval) || 0);
+  let interval = clamp(Number(p.interval) || 0, 0, MAX_INTERVAL);
   let reps = Math.max(0, Number(p.reps) || 0);
   let lapses = Math.max(0, Number(p.lapses) || 0);
 
@@ -221,25 +245,38 @@ function scheduleWord(prev, rating) {
     interval = 0;
     return {
       ease, interval, reps, lapses,
-      due: Date.now() + 10 * 60 * 1000,
+      due: at + 10 * 60 * 1000,
       label: 'بعد 10 دقائق',
       lastRating: rating,
     };
   }
+
+  const prevDue = Number(p.due) || 0;
+  const prevLast = Number(p.last) || 0;
+  const early = reps > 0 && prevDue > 0 && at < prevDue;
 
   if (reps === 0) {
     interval = rating === 1 ? 1 : rating === 2 ? 2 : 4;
     if (rating === 3) ease = Math.min(3.0, ease + 0.15);
   } else {
     const factor = rating === 1 ? 1.2 : rating === 2 ? ease : ease * 1.3;
-    interval = Math.max(1, Math.round(interval * factor));
+    let proposed = Math.round(interval * factor);
+    if (early) {
+      /* مراجعة مبكرة: لا نقفز بالفاصل إلى موعد بعيد.
+         «سهل» يضيف فقط الأيام التي مرّت منذ آخر مراجعة (١٠ أيام + ٣ أيام = ١٣ يومًا)،
+         وبقية التقييمات لا تتجاوز الموعد القديم مؤجلًا بمقدار ما مرّ من وقت. */
+      const elapsed = prevLast > 0 ? Math.max(0, Math.round((at - prevLast) / DAY_MS)) : 0;
+      const ceiling = Math.min(MAX_INTERVAL, interval + elapsed);
+      proposed = rating === 3 ? ceiling : Math.min(proposed, ceiling);
+    }
+    interval = clamp(proposed, 1, MAX_INTERVAL);
     if (rating === 1) ease = Math.max(1.3, ease - 0.15);
     if (rating === 3) ease = Math.min(3.0, ease + 0.15);
   }
 
   return {
     ease, interval, reps: reps + 1, lapses,
-    due: Date.now() + interval * DAY_MS,
+    due: at + interval * DAY_MS,
     label: intervalLabel(interval),
     lastRating: rating,
   };

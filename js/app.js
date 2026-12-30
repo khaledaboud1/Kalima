@@ -38,6 +38,9 @@ const App = {
 
   init() {
     Store.init();
+    if (window.KalimaAndroid && typeof window.KalimaAndroid.applyReminders === 'function') {
+      try { window.KalimaAndroid.applyReminders(!!Store.s.reminders); } catch (e) {}
+    }
     this.renderShell();
     this.go(location.hash.replace('#', '') || 'learn');
     Store.on(() => this.renderTop());
@@ -115,7 +118,58 @@ const App = {
       const b = e.target.closest('[data-tab]');
       if (b) { this.go(b.dataset.tab); Sfx.tap(); }
     });
+    this.bindSwipe();
     this.renderTop();
+  },
+
+  /* التنقل بين الأقسام بالسحب الأفقي (RTL: السحب لليسار = التالي، ولليمين = السابق) */
+  bindSwipe() {
+    const view = $('#view');
+    if (!view) return;
+    let start = null;
+    const ignoreStart = target => {
+      if (!target || !target.closest) return true;
+      if (target.closest('input, textarea, select, [contenteditable="true"], [data-noswipe], .srs-card, .rate-row, .stage-strip, .imp-tabs, .voice-list')) return true;
+      for (let el = target; el && el !== view; el = el.parentElement) {
+        if (el.scrollWidth - el.clientWidth > 8) {
+          const ox = getComputedStyle(el).overflowX;
+          if (ox === 'auto' || ox === 'scroll') return true;
+        }
+      }
+      return false;
+    };
+    view.addEventListener('touchstart', e => {
+      start = null;
+      if (e.touches.length !== 1) return;
+      if (document.body.classList.contains('modal-open')) return;
+      const modal = $('#modal');
+      if (modal && !modal.classList.contains('hidden')) return;
+      if (ignoreStart(e.target)) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() };
+    }, { passive: true });
+    view.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+    view.addEventListener('touchend', e => {
+      if (!start) return;
+      const s = start;
+      start = null;
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - s.x;
+      const dy = t.clientY - s.y;
+      if (Date.now() - s.at > 800) return;
+      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      if (this.tab === 'live' && this.liveActive) return;
+      try { if (window.getSelection && String(window.getSelection()).length) return; } catch (err) {}
+      const i = NAV.findIndex(n => n.id === this.tab);
+      if (i < 0) return;
+      /* في اتجاه RTL: الصفحة التالية تقع إلى اليسار، فالسحب لليسار = التالي */
+      const dir = dx < 0 ? 1 : -1;
+      const next = NAV[i + dir];
+      if (!next) return;
+      this.swipeDir = dir;
+      this.go(next.id);
+      Sfx.tap();
+    }, { passive: true });
   },
 
   closeSourceMenus(restoreFocus = false) {
@@ -182,6 +236,14 @@ const App = {
     if (this.hero) { this.hero.destroy(); this.hero = null; }
     if (this.viewBuddy) { this.viewBuddy.destroy(); this.viewBuddy = null; }
     const v = $('#view');
+    const slide = this.swipeDir || 0;
+    this.swipeDir = 0;
+    v.classList.remove('swipe-in-next', 'swipe-in-prev');
+    if (slide) {
+      void v.offsetWidth;
+      v.classList.add(slide > 0 ? 'swipe-in-next' : 'swipe-in-prev');
+      setTimeout(() => v.classList.remove('swipe-in-next', 'swipe-in-prev'), 300);
+    }
     v.scrollTop = 0;
     window.scrollTo({ top: 0 });
     if (tab === 'library') this.viewLibrary(v);
@@ -308,6 +370,7 @@ const App = {
             <small>مراحل من ١٠ كلمات (أو ١٥ / ٢٠). كل مرحلة تخلط الجديد مع القديم المستحق، وتقيّم نفسك بعد كل بطاقة.</small>
           </div>
         </div>
+        ${Store.s.devApi ? `
         <div class="ai-strip">
           <span class="ai-ico">${icon('key')}</span>
           <div class="spacer">
@@ -315,7 +378,7 @@ const App = {
             <small class="muted block">${AI.hasKey() ? 'محفوظ في متصفحك · النموذج ' + esc(AI.settings().model) : 'غير مضاف بعد. يمكنك التجربة بالصفحة النموذجية أولًا.'}</small>
           </div>
           <button class="btn btn-ghost btn-sm" data-act="settings">الإعدادات</button>
-        </div>`);
+        </div>` : ''}`);
       $$('[data-act="import"]', v).forEach(b => b.addEventListener('click', () => this.openImport()));
       $$('[data-act="demo"]', v).forEach(b => b.addEventListener('click', () => this.demoPreview()));
       $$('[data-act="settings"]', v).forEach(b => b.addEventListener('click', () => this.aiSettings()));
@@ -634,6 +697,11 @@ const App = {
     const sources = Curriculum.sources();
     const totalStages = sources.reduce((n, src) => n + Curriculum.stagesOf(src).length, 0);
     const doneStages = sources.reduce((n, src) => n + Curriculum.progress(src).done, 0);
+    const dev = !!s.devApi;
+    let notifBlocked = false;
+    if (window.KalimaAndroid && typeof window.KalimaAndroid.hasNotificationPermission === 'function') {
+      try { notifBlocked = !!s.reminders && !window.KalimaAndroid.hasNotificationPermission(); } catch (e) { notifBlocked = false; }
+    }
 
     v.innerHTML = `
       <div class="profile-head">
@@ -669,7 +737,7 @@ const App = {
         </section>
 
         <section class="settings-group" aria-labelledby="settings-audio">
-          <header class="settings-group-head"><h2 id="settings-audio">الصوت والنطق</h2><p>المؤثرات وصوت الكلمات والجمل</p></header>
+          <header class="settings-group-head"><h2 id="settings-audio">الصوت والنطق</h2><p>المؤثرات وصوت رفيق ونطق الكلمات والجمل</p></header>
           <div class="card list-card">
             <div class="row pad">
               <span class="mini-ico">${icon('volume')}</span>
@@ -678,21 +746,16 @@ const App = {
             </div>
             <div class="divider"></div>
             <div class="row pad">
-              <span class="mini-ico green">${icon('volume')}</span>
-              <div class="spacer"><b>صوت Fish Audio</b><small class="muted block">${Fish.hasKey() ? 'المفتاح محفوظ · نطق بشري للكلمات والجمل' : 'نطق المتصفح مفعّل · أضف مفتاح Fish لصوت بشري'}</small></div>
-              <button class="btn btn-ghost btn-sm" id="fishBtn">إعدادات</button>
+              <span class="mini-ico gold">${icon('sparkle')}</span>
+              <div class="spacer"><b>صوت رفيق</b><small class="muted block" id="buddyVoiceSummary">${esc(buddyVoiceLabel(s.buddyVoice))}</small></div>
+              <button class="btn btn-ghost btn-sm" id="buddyVoiceBtn">اختيار</button>
             </div>
-          </div>
-        </section>
-
-        <section class="settings-group" aria-labelledby="settings-ai">
-          <header class="settings-group-head"><h2 id="settings-ai">الذكاء الاصطناعي</h2><p>قراءة الصفحات واستخراج الكلمات وكتابة الجمل</p></header>
-          <div class="card list-card">
+            ${dev ? `<div class="divider"></div>
             <div class="row pad">
-              <span class="mini-ico gold">${icon('key')}</span>
-              <div class="spacer"><b>Google AI</b><small class="muted block">${AI.hasKey() ? 'المفتاح محفوظ · ' + esc(AI.settings().model) : 'أضف مفتاحك لتفعيل تحليل الصفحات'}</small></div>
-              <button class="btn btn-ghost btn-sm" data-act="settings">إعدادات</button>
-            </div>
+              <span class="mini-ico green">${icon('volume')}</span>
+              <div class="spacer"><b>صوت Fish Audio</b><small class="muted block">${Fish.hasKey() ? 'المفتاح محفوظ · نطق بشري للكلمات والجمل' : 'نطق الجهاز مفعّل · أضف مفتاح Fish لصوت بشري'}</small></div>
+              <button class="btn btn-ghost btn-sm" id="fishBtn">إعدادات</button>
+            </div>` : ''}
           </div>
         </section>
 
@@ -708,22 +771,52 @@ const App = {
           </div>
         </section>
 
-        <section class="settings-group settings-group-data" aria-labelledby="settings-data">
-          <header class="settings-group-head"><h2 id="settings-data">إدارة البيانات</h2><p>إعادة ضبط التعلّم أو حذف محتوى المكتبة</p></header>
+        <section class="settings-group" aria-labelledby="settings-reminders">
+          <header class="settings-group-head"><h2 id="settings-reminders">التذكير اليومي</h2><p>إشعار واحد في اليوم إن بقيت كلمات بانتظارك</p></header>
           <div class="card list-card">
             <div class="row pad">
-              <span class="mini-ico red">${icon('x')}</span>
-              <div class="spacer"><b>إعادة ضبط التقدم</b><small class="muted block">تحتفظ بصفحاتك ومفتاحي Google وFish Audio، وتُصفَّر المراحل والمراجعة</small></div>
-              <button class="btn btn-ghost btn-sm" id="resetBtn">تصفير</button>
-            </div>
-            <div class="divider"></div>
-            <div class="row pad">
-              <span class="mini-ico red">${icon('trash')}</span>
-              <div class="spacer"><b>مسح المكتبة</b><small class="muted block">حذف كل الصفحات وكل الكلمات</small></div>
-              <button class="btn btn-ghost btn-sm" id="clearLib">مسح</button>
+              <span class="mini-ico">${icon('bell')}</span>
+              <div class="spacer"><b>إشعارات «كلمة»</b><small class="muted block">${notifBlocked ? 'التنبيهات غير مسموحة من إعدادات الهاتف · اسمح بها ليصلك التذكير' : (s.reminders ? 'تصلك رسالة عند الظهر إذا لم تفتح التطبيق وبقيت كلمات' : 'التذكير اليومي متوقف')}</small></div>
+              <button class="btn ${s.reminders ? '' : 'btn-ghost'} btn-sm" id="toggleReminders" aria-label="التذكير اليومي" aria-pressed="${!!s.reminders}">${s.reminders ? 'مفعّل' : 'مطفأ'}</button>
             </div>
           </div>
         </section>
+
+        ${dev ? `
+        <section class="settings-group" aria-labelledby="settings-ai">
+          <header class="settings-group-head"><h2 id="settings-ai">الذكاء الاصطناعي</h2><p>قراءة الصفحات واستخراج الكلمات وكتابة الجمل</p></header>
+          <div class="card list-card">
+            <div class="row pad">
+              <span class="mini-ico gold">${icon('key')}</span>
+              <div class="spacer"><b>Google AI</b><small class="muted block">${AI.hasKey() ? 'المفتاح محفوظ · ' + esc(AI.settings().model) : 'أضف مفتاحك لتفعيل تحليل الصفحات'}</small></div>
+              <button class="btn btn-ghost btn-sm" data-act="settings">إعدادات</button>
+            </div>
+          </div>
+        </section>` : ''}
+
+        <div class="settings-adv">
+          <button class="btn btn-ghost settings-adv-btn" id="advToggle" type="button" aria-expanded="false" aria-controls="advPanel">
+            ${icon('sliders')}<span>الخيارات المتقدمة</span><span class="adv-chev">${icon('chevron')}</span>
+          </button>
+          <div class="settings-adv-panel hidden" id="advPanel">
+            <section class="settings-group settings-group-data" aria-labelledby="settings-data">
+              <header class="settings-group-head"><h2 id="settings-data">إدارة البيانات</h2><p>إعادة ضبط التعلّم أو حذف محتوى المكتبة</p></header>
+              <div class="card list-card">
+                <div class="row pad">
+                  <span class="mini-ico red">${icon('x')}</span>
+                  <div class="spacer"><b>إعادة ضبط التقدم</b><small class="muted block">تحتفظ بصفحاتك وإعداداتك، وتُصفَّر المراحل والمراجعة والسلسلة</small></div>
+                  <button class="btn btn-ghost btn-sm" id="resetBtn">تصفير</button>
+                </div>
+                <div class="divider"></div>
+                <div class="row pad">
+                  <span class="mini-ico red">${icon('trash')}</span>
+                  <div class="spacer"><b>مسح المكتبة</b><small class="muted block">حذف كل الصفحات وكل الكلمات</small></div>
+                  <button class="btn btn-ghost btn-sm" id="clearLib">مسح</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
       </div>
       <p class="center muted" style="font-size:12px;font-weight:700;margin-top:18px">كلمة · نسخة مبسّطة · جميع الرسوم أصلية</p>`;
 
@@ -733,11 +826,25 @@ const App = {
       Store.commit();
       this.refresh();
     });
-    $('#fishBtn').addEventListener('click', () => this.fishSettings());
+    const voiceBtn = $('#buddyVoiceBtn');
+    if (voiceBtn) voiceBtn.addEventListener('click', () => this.buddyVoiceSettings());
+    const fishBtn = $('#fishBtn');
+    if (fishBtn) fishBtn.addEventListener('click', () => this.fishSettings());
+    const remBtn = $('#toggleReminders');
+    if (remBtn) remBtn.addEventListener('click', () => this.toggleReminders());
+    const advToggle = $('#advToggle');
+    const advPanel = $('#advPanel');
+    if (advToggle && advPanel) advToggle.addEventListener('click', () => {
+      const open = advPanel.classList.contains('hidden');
+      advPanel.classList.toggle('hidden', !open);
+      advToggle.setAttribute('aria-expanded', String(open));
+      advToggle.classList.toggle('is-open', open);
+      Sfx.tap();
+    });
     $('#resetBtn').addEventListener('click', () => {
       confirmDialog({
         title: 'إعادة ضبط التقدم؟',
-        text: 'ستُصفَّر المراحل والمراجعات والسلسلة، وتبقى صفحاتك ومفاتيح Google وFish Audio.',
+        text: 'ستُصفَّر المراحل والمراجعات والسلسلة، وتبقى صفحاتك وإعداداتك.',
         ok: 'نعم، صفّر التقدم',
         cancel: 'إلغاء',
         danger: true,
@@ -765,23 +872,106 @@ const App = {
     $$('[data-act="settings"]', v).forEach(b => b.addEventListener('click', () => this.aiSettings()));
   },
 
+  toggleReminders() {
+    const next = !Store.s.reminders;
+    Store.s.reminders = next;
+    Store.commit();
+    if (window.KalimaAndroid && typeof window.KalimaAndroid.setReminders === 'function') {
+      try { window.KalimaAndroid.setReminders(next); } catch (e) {}
+    }
+    this.refresh();
+    toast(next ? 'فُعّل التذكير اليومي' : 'أُوقف التذكير اليومي');
+  },
+
+  buddyVoiceSettings() {
+    const current = Store.s.buddyVoice || 'calm';
+    const sample = 'أهلاً! أنا رفيقك. هيا نحفظ كلمات جديدة معًا.';
+    const rows = [{ id: 'off', label: 'بدون صوت', desc: 'رفيق يكتب كلامه ولا ينطقه' }].concat(BUDDY_VOICES.map(v => ({ id: v.id, label: v.label, desc: v.desc })));
+    openModal(`
+      <div class="imp settings">
+        <div class="imp-head">
+          <span class="imp-seal">${icon('sparkle')}</span>
+          <div>
+            <h3>صوت رفيق</h3>
+            <p>اختر نبرة صوت رفيق. اضغط أي خيار لتجربته، وسيُستخدم حيثما تكلّم رفيق داخل التطبيق.</p>
+          </div>
+        </div>
+        <div class="voice-list" role="radiogroup" aria-label="صوت رفيق">
+          ${rows.map(r => `
+            <button type="button" class="voice-opt ${r.id === current ? 'on' : ''}" data-voice="${r.id}" role="radio" aria-checked="${r.id === current ? 'true' : 'false'}">
+              <span class="vo-ico">${icon(r.id === 'off' ? 'x' : 'volume')}</span>
+              <span><b>${esc(r.label)}</b><small>${esc(r.desc)}</small></span>
+              <span class="vo-check">${r.id === current ? icon('check') : ''}</span>
+            </button>`).join('')}
+        </div>
+        <div class="imp-actions">
+          <button class="btn btn-ghost" id="voiceClose">إغلاق</button>
+        </div>
+        <p class="field-note center">النطق يستخدم محرّك الصوت العربي في جهازك. إن لم يكن متاحًا يبقى اختيارك محفوظًا دون صوت.</p>
+      </div>`, {
+      className: 'modal-wide',
+      focus: false,
+      onMount: m => {
+        m.querySelectorAll('[data-voice]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.dataset.voice;
+          Store.s.buddyVoice = id;
+          Store.commit();
+          m.querySelectorAll('[data-voice]').forEach(b => {
+            const on = b.dataset.voice === id;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-checked', String(on));
+            b.querySelector('.vo-check').innerHTML = on ? icon('check') : '';
+          });
+          renderIcons(m);
+          const summary = $('#buddyVoiceSummary');
+          if (summary) summary.textContent = buddyVoiceLabel(id);
+          if (id === 'off') {
+            stopBuddyVoice();
+          } else {
+            stopBuddyVoice();
+            speakBuddy(sample, { profile: buddyVoiceProfile(id) });
+          }
+        }));
+        m.querySelector('#voiceClose').addEventListener('click', closeModal);
+      },
+    });
+  },
+
+  /* يفهم الاسم المكتوب: إذا انتهى بـ api يُفتح قسم المطوّر ويُزال من الاسم المعروض */
+  applyNameInput(raw) {
+    const value = String(raw == null ? '' : raw).trim().replace(/\s+/g, ' ');
+    if (!value) return false;
+    const m = value.match(/^(.*?)[\s_\-]*api$/i);
+    if (m) {
+      Store.s.devApi = true;
+      const clean = m[1].trim();
+      if (clean) Store.s.name = clean;
+      return true;
+    }
+    Store.s.name = value;
+    return false;
+  },
+
   editName() {
     dialog(`
       <h3>اسمك</h3>
       <p>سيظهر في الملف الشخصي.</p>
-      <input class="type-box" id="nameInput" value="${esc(Store.s.name)}" maxlength="18" style="margin-top:14px;text-align:center">
+      <input class="type-box" id="nameInput" value="${esc(Store.s.name)}" maxlength="32" style="margin-top:14px;text-align:center">
       <div class="modal-actions"><button class="btn" data-act="save">حفظ</button></div>`, {
       face: 'skeptic',
       line: 'اكتب اسمك كما تحب أن أراك به.',
       height: 104,
       onMount(m) {
-        m.querySelector('[data-act="save"]').addEventListener('click', () => {
-          const val = m.querySelector('#nameInput').value.trim();
-          if (val) Store.s.name = val;
+        const input = m.querySelector('#nameInput');
+        const save = () => {
+          const unlocked = App.applyNameInput(input.value);
           Store.commit();
           closeModal();
           App.refresh();
-        });
+          if (unlocked) toast('ظهرت الإعدادات المتقدمة');
+        };
+        m.querySelector('[data-act="save"]').addEventListener('click', save);
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
       },
     });
   },
@@ -822,6 +1012,7 @@ const App = {
     if (this.liveBuddy) { try { this.liveBuddy.destroy(); } catch (e) {} this.liveBuddy = null; }
     const level = Curriculum.levelStats();
     const hasKey = AI.hasKey();
+    const dev = !!Store.s.devApi;
     v.innerHTML = `
       <section class="live-hero">
         <span class="hero-kicker">Gemini Live 1 · صوت مباشر</span>
@@ -849,10 +1040,10 @@ const App = {
           <label class="field-label" for="liveContext">موضوع تريد التحدث عنه (اختياري)</label>
           <textarea class="type-box live-context" id="liveContext" rows="2" placeholder="مثال: طلب قهوة، السفر، العمل، أو يومي"></textarea>
         </div>
-        <p class="field-note">${hasKey ? 'المفتاح جاهز. سيُطلب السماح بالميكروفون عند أول حديث، والمحادثة بالإنجليزية فقط.' : 'أضف مفتاح Google AI أولًا من الإعدادات لتعمل المحادثة الصوتية.'}</p>
+        <p class="field-note">${hasKey ? 'المفتاح جاهز. سيُطلب السماح بالميكروفون عند أول حديث، والمحادثة بالإنجليزية فقط.' : (dev ? 'أضف مفتاح Google AI أولًا من الإعدادات لتعمل المحادثة الصوتية.' : 'المحادثة الصوتية تحتاج تفعيل خدمة Google AI على هذا الجهاز.')}</p>
         <div class="live-setup-actions">
           <button class="btn btn-lg" id="liveStart">${icon('mic')} ابدأ المحادثة</button>
-          ${hasKey ? '' : `<button class="btn btn-ghost" data-act="settings">${icon('key')} إضافة المفتاح</button>`}
+          ${hasKey || !dev ? '' : `<button class="btn btn-ghost" data-act="settings">${icon('key')} إضافة المفتاح</button>`}
         </div>
       </section>`;
     v.querySelector('#liveStart').addEventListener('click', () => this.startLiveFromSetup());
@@ -1075,6 +1266,7 @@ const App = {
           <textarea class="type-box imp-textarea" id="impText" placeholder="ألصق هنا فقرة إنجليزية من كتاب أو مقال…" dir="ltr"></textarea>
         </div>
 
+        ${Store.s.devApi ? `
         <details class="imp-ai">
           <summary>${icon('key')} مفتاح Google AI والنموذج</summary>
           <div class="imp-ai-body">
@@ -1091,7 +1283,7 @@ const App = {
             </details>
             <p class="field-note">يُحفظ المفتاح في متصفحك فقط، ويُرسل مباشرة إلى Google. لا يمر عبر أي خادم آخر.</p>
           </div>
-        </details>
+        </details>` : ''}
 
         <div class="imp-error hidden" id="impErr"></div>
         <div class="imp-progress hidden" id="impProg">
@@ -1197,11 +1389,14 @@ const App = {
       prog.classList.add('hidden');
     };
 
+    const goBtn = m.querySelector('#impGo');
+    const goLabel = k => (k === 'video' ? 'حلّل الفيديو' : k === 'text' ? 'حلّل النص' : 'حلّل الصفحة');
     m.querySelectorAll('#impTabs .imp-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         kind = tab.dataset.kind;
         m.querySelectorAll('#impTabs .imp-tab').forEach(t => t.classList.toggle('active', t === tab));
         m.querySelectorAll('.imp-pane').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== kind));
+        if (goBtn) goBtn.innerHTML = `${icon('wand')} ${goLabel(kind)}`;
         clearError();
       });
     });
@@ -1235,14 +1430,23 @@ const App = {
     m.querySelector('#impGo').addEventListener('click', async () => {
       clearError();
       prev.classList.add('hidden');
-      const key = m.querySelector('#impKey').value.trim();
-      const model = m.querySelector('#impModel').value.trim() || AI.defaultModel;
-      const base = (m.querySelector('#impBase') || {}).value || AI.base();
-      AI.save({ key, model, base });
+      const keyEl = m.querySelector('#impKey');
+      const modelEl = m.querySelector('#impModel');
+      const baseEl = m.querySelector('#impBase');
+      const key = keyEl ? keyEl.value.trim() : AI.settings().key;
+      const patch = { key };
+      if (modelEl) patch.model = modelEl.value.trim();
+      if (baseEl) patch.base = baseEl.value;
+      AI.save(patch);
 
       if (!key) {
-        showError({ message: 'أضف مفتاح Google AI أولًا من قسم «مفتاح Google AI».', code: 'NO_KEY' });
-        m.querySelector('.imp-ai').open = true;
+        const aiBox = m.querySelector('.imp-ai');
+        if (aiBox) {
+          showError({ message: 'أضف مفتاح Google AI أولًا من قسم «مفتاح Google AI».', code: 'NO_KEY' });
+          aiBox.open = true;
+        } else {
+          showError({ message: 'خدمة تحليل الصفحات غير مفعّلة على هذا الجهاز.', code: 'NO_KEY', hint: 'تحتاج خدمة الذكاء الاصطناعي لإتمام التحليل.' });
+        }
         return;
       }
 
@@ -1286,7 +1490,8 @@ const App = {
         showError(e, 'تعذّر التحليل. أعد المحاولة.');
         console.warn('[kalima/ai]', e.code, e.status, e.reason, e.detail, e);
         if (e.code === 'NO_KEY' || e.code === 'HTTP_401' || e.code === 'HTTP_403' || e.code === 'REGION_BLOCK') {
-          m.querySelector('.imp-ai').open = true;
+          const aiBox = m.querySelector('.imp-ai');
+          if (aiBox) aiBox.open = true;
         }
       }
     });
@@ -1573,7 +1778,7 @@ const App = {
     dialog(`
       <h3>أنا رفيق</h3>
       <p>صوّر صفحة من كتابك أو ألصق نصًا، وسأستخرج كل كلمة فيها. نقسمها مراحل يومية، ونخلط الجديد مع كلمات قديمة مستحقة. بعد كل بطاقة تقيّم نفسك: أعد، صعب، جيد، أو سهل. المرحلة المكتملة لا تعود، والمراجعة تأتي وحدها في وقتها.</p>
-      <input class="type-box" id="obName" placeholder="اكتب اسمك…" maxlength="18" style="margin-top:16px;text-align:center">
+      <input class="type-box" id="obName" placeholder="اكتب اسمك…" maxlength="32" style="margin-top:16px;text-align:center">
       <div class="modal-actions"><button class="btn btn-lg" data-act="start">هيا نبدأ</button></div>`, {
       face: 'happy',
       line: Buddy.line('welcome'),
@@ -1582,7 +1787,7 @@ const App = {
       onMount(m) {
         m.querySelector('[data-act="start"]').addEventListener('click', () => {
           const val = m.querySelector('#obName').value.trim();
-          if (val) Store.s.name = val;
+          if (val) App.applyNameInput(val);
           Store.s.onboarded = true;
           Store.commit();
           closeModal();

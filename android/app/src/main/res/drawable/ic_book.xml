@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة «كلمة»: كتاب مفتوح بلون الطين على ورق كريمي، بلا حد أسود -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#B4522F" android:pathData="M27,32 L45,32 C50,32 54,36 54,41 L54,78 C54,73 50,70 45,70 L27,70 Z M81,32 L63,32 C58,32 54,36 54,41 L54,78 C54,73 58,70 63,70 L81,70 Z" />
-    <path android:fillColor="@android:color/transparent" android:strokeColor="#14121A"
-        android:strokeWidth="2.5" android:strokeLineJoin="round"
-        android:pathData="M27,32 L45,32 C50,32 54,36 54,41 L54,78 C54,73 50,70 45,70 L27,70 Z M81,32 L63,32 C58,32 54,36 54,41 L54,78 C54,73 58,70 63,70 L81,70 Z" />
+    <path android:fillColor="#B4522F"
+        android:pathData="M24,31 L45,31 C50.5,31 54,35.5 54,41 L54,80 C54,74.5 50.5,71 45,71 L24,71 Z" />
+    <path android:fillColor="#C15E38"
+        android:pathData="M84,31 L63,31 C57.5,31 54,35.5 54,41 L54,80 C54,74.5 57.5,71 63,71 L84,71 Z" />
     <path android:fillColor="@android:color/transparent" android:strokeColor="#FAF4E7"
-        android:strokeWidth="2.5" android:strokeLineCap="round"
-        android:pathData="M35,43 L44,43 M35,51 L44,51 M64,43 L73,43 M64,51 L73,51" />
+        android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M33,44 L44,44 M33,53 L44,53 M64,44 L75,44 M64,53 L75,53" />
 </vector>

@@ -133,6 +133,7 @@ const ICON_NAMES = {
   edit: 'pencil', inf: 'infinity', image: 'image', video: 'video', text: 'align-left',
   key: 'key-round', trash: 'trash-2', upload: 'upload', wand: 'wand-sparkles', play: 'play',
   heartBroken: 'heart-crack', search: 'search', more: 'ellipsis', external: 'external-link', mic: 'mic',
+  bell: 'bell', sliders: 'sliders-horizontal',
 };
 
 function icon(name, cls = '') {
@@ -230,6 +231,63 @@ function speakLocal(text, rate = 0.95) {
     window.speechSynthesis.speak(u);
     return true;
   } catch (e) { return false; }
+}
+
+/* ---------------- صوت رفيق ---------------- */
+const BUDDY_VOICES = [
+  { id: 'calm', label: 'هادئ', desc: 'صوت رفيق الافتراضي المتوازن', rate: 0.96, pitch: 1.0 },
+  { id: 'cheer', label: 'مرح', desc: 'أسرع وأكثر حيوية', rate: 1.08, pitch: 1.28 },
+  { id: 'deep', label: 'عميق', desc: 'أبطأ وأكثر دفئًا', rate: 0.9, pitch: 0.78 },
+  { id: 'quick', label: 'سريع', desc: 'خفيف وسريع الكلام', rate: 1.2, pitch: 1.1 },
+];
+
+function buddyVoiceProfile(id) {
+  if (id === 'off') return null;
+  return BUDDY_VOICES.find(v => v.id === id) || BUDDY_VOICES[0];
+}
+
+function buddyVoice() {
+  const id = (typeof Store !== 'undefined' && Store.s && Store.s.buddyVoice) || 'calm';
+  return buddyVoiceProfile(id);
+}
+
+function buddyVoiceLabel(id) {
+  const profile = buddyVoiceProfile(id);
+  return profile ? `صوت ${profile.label} · ${profile.desc}` : 'بدون صوت · رفيق يكتب كلامه فقط';
+}
+
+/* نطق عربي قصير لرفيق عبر TTS الجهاز (أندرويد) أو المتصفح */
+function speakBuddy(text, opts = {}) {
+  const profile = opts.profile || buddyVoice();
+  if (!profile) return false;
+  const clean = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 420);
+  if (!clean) return false;
+  /* لا نتكلم فوق نطق كلمة إنجليزية يُشغَّل الآن */
+  if (typeof Fish !== 'undefined' && Fish._audio) return false;
+
+  if (window.KalimaAndroid && typeof window.KalimaAndroid.speakText === 'function') {
+    try {
+      if (window.KalimaAndroid.speakText(clean, profile.rate, profile.pitch, 'ar')) return true;
+    } catch (e) { /* نجرب المتصفح */ }
+  }
+  if (!('speechSynthesis' in window)) return false;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'ar-SA';
+    u.rate = clamp(profile.rate, 0.5, 1.8);
+    u.pitch = clamp(profile.pitch, 0.5, 2);
+    if (!_voices.length) loadVoices();
+    const v = _voices.find(v => /^ar([-_]|$)/i.test(v.lang));
+    if (v) u.voice = v;
+    window.speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+
+function stopBuddyVoice() {
+  try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+  try { if (window.KalimaAndroid && typeof window.KalimaAndroid.stopSpeaking === 'function') window.KalimaAndroid.stopSpeaking(); } catch (e) {}
 }
 
 /* ---------------- توست ---------------- */
