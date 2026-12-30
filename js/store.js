@@ -20,8 +20,6 @@ const DEFAULT_STATE = {
     voice: '933563129e564b19a115bedd57b7406a',
     base: 'https://api.fish.audio',
   },
-  snd: true,
-  buddyVoice: 'calm',  // صوت رفيق: off / calm / cheer / deep / quick
   reminders: true,     // التذكير اليومي على أندرويد
   devApi: false,       // تُفتح إعدادات API فقط بعد كتابة api في نهاية الاسم
   activity: {},
@@ -71,9 +69,6 @@ const Store = {
     if (!this.s.fish.model || this.s.fish.model === 's3-pro-free') this.s.fish.model = DEFAULT_STATE.fish.model;
     if (!this.s.fish.voice) this.s.fish.voice = DEFAULT_STATE.fish.voice;
     if (!this.s.fish.base) this.s.fish.base = DEFAULT_STATE.fish.base;
-    if (typeof this.s.buddyVoice !== 'string' || !BUDDY_VOICES.some(v => v.id === this.s.buddyVoice)) {
-      this.s.buddyVoice = DEFAULT_STATE.buddyVoice;
-    }
     this.s.reminders = this.s.reminders !== false;
     this.s.devApi = !!this.s.devApi;
     this.s.stages = (this.s.stages && typeof this.s.stages === 'object') ? this.s.stages : {};
@@ -211,8 +206,6 @@ const Store = {
       sources: this.sources().map(src => JSON.parse(JSON.stringify(src))),
       ai: { ...(this.s.ai || DEFAULT_STATE.ai) },
       fish: { ...(this.s.fish || DEFAULT_STATE.fish) },
-      snd: this.s.snd,
-      buddyVoice: this.s.buddyVoice,
       reminders: this.s.reminders,
       devApi: this.s.devApi,
       activity: {},

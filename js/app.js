@@ -116,7 +116,7 @@ const App = {
         this.closeSourceMenus();
       }
       const b = e.target.closest('[data-tab]');
-      if (b) { this.go(b.dataset.tab); Sfx.tap(); }
+      if (b) { this.go(b.dataset.tab); }
     });
     this.bindSwipe();
     this.renderTop();
@@ -129,7 +129,7 @@ const App = {
     let start = null;
     const ignoreStart = target => {
       if (!target || !target.closest) return true;
-      if (target.closest('input, textarea, select, [contenteditable="true"], [data-noswipe], .srs-card, .rate-row, .stage-strip, .imp-tabs, .voice-list')) return true;
+      if (target.closest('input, textarea, select, [contenteditable="true"], [data-noswipe], .srs-card, .rate-row, .stage-strip, .imp-tabs')) return true;
       for (let el = target; el && el !== view; el = el.parentElement) {
         if (el.scrollWidth - el.clientWidth > 8) {
           const ox = getComputedStyle(el).overflowX;
@@ -168,7 +168,6 @@ const App = {
       if (!next) return;
       this.swipeDir = dir;
       this.go(next.id);
-      Sfx.tap();
     }, { passive: true });
   },
 
@@ -737,25 +736,16 @@ const App = {
         </section>
 
         <section class="settings-group" aria-labelledby="settings-audio">
-          <header class="settings-group-head"><h2 id="settings-audio">الصوت والنطق</h2><p>المؤثرات وصوت رفيق ونطق الكلمات والجمل</p></header>
+          <header class="settings-group-head"><h2 id="settings-audio">الصوت والنطق</h2><p>نطق الكلمات والجمل عند الطلب فقط</p></header>
           <div class="card list-card">
-            <div class="row pad">
-              <span class="mini-ico">${icon('volume')}</span>
-              <div class="spacer"><b>الأصوات والمؤثرات</b><small class="muted block">أصوات الأزرار وإكمال المراحل</small></div>
-              <button class="btn ${s.snd ? '' : 'btn-ghost'} btn-sm" id="toggleSnd" aria-label="الأصوات والمؤثرات" aria-pressed="${!!s.snd}">${s.snd ? 'مفعّلة' : 'مطفأة'}</button>
-            </div>
-            <div class="divider"></div>
-            <div class="row pad">
-              <span class="mini-ico gold">${icon('sparkle')}</span>
-              <div class="spacer"><b>صوت رفيق</b><small class="muted block" id="buddyVoiceSummary">${esc(buddyVoiceLabel(s.buddyVoice))}</small></div>
-              <button class="btn btn-ghost btn-sm" id="buddyVoiceBtn">اختيار</button>
-            </div>
-            ${dev ? `<div class="divider"></div>
-            <div class="row pad">
+            ${dev ? `<div class="row pad">
               <span class="mini-ico green">${icon('volume')}</span>
               <div class="spacer"><b>صوت Fish Audio</b><small class="muted block">${Fish.hasKey() ? 'المفتاح محفوظ · نطق بشري للكلمات والجمل' : 'نطق الجهاز مفعّل · أضف مفتاح Fish لصوت بشري'}</small></div>
               <button class="btn btn-ghost btn-sm" id="fishBtn">إعدادات</button>
-            </div>` : ''}
+            </div>` : `<div class="row pad">
+              <span class="mini-ico">${icon('volume')}</span>
+              <div class="spacer"><b>نطق الكلمات والجمل</b><small class="muted block">يُشغَّل عند الضغط على زر السماع فقط</small></div>
+            </div>`}
           </div>
         </section>
 
@@ -821,13 +811,6 @@ const App = {
       <p class="center muted" style="font-size:12px;font-weight:700;margin-top:18px">كلمة · نسخة مبسّطة · جميع الرسوم أصلية</p>`;
 
     $('#editName').addEventListener('click', () => this.editName());
-    $('#toggleSnd').addEventListener('click', () => {
-      Store.s.snd = !Store.s.snd;
-      Store.commit();
-      this.refresh();
-    });
-    const voiceBtn = $('#buddyVoiceBtn');
-    if (voiceBtn) voiceBtn.addEventListener('click', () => this.buddyVoiceSettings());
     const fishBtn = $('#fishBtn');
     if (fishBtn) fishBtn.addEventListener('click', () => this.fishSettings());
     const remBtn = $('#toggleReminders');
@@ -839,7 +822,6 @@ const App = {
       advPanel.classList.toggle('hidden', !open);
       advToggle.setAttribute('aria-expanded', String(open));
       advToggle.classList.toggle('is-open', open);
-      Sfx.tap();
     });
     $('#resetBtn').addEventListener('click', () => {
       confirmDialog({
@@ -881,60 +863,6 @@ const App = {
     }
     this.refresh();
     toast(next ? 'فُعّل التذكير اليومي' : 'أُوقف التذكير اليومي');
-  },
-
-  buddyVoiceSettings() {
-    const current = Store.s.buddyVoice || 'calm';
-    const sample = 'أهلاً! أنا رفيقك. هيا نحفظ كلمات جديدة معًا.';
-    const rows = [{ id: 'off', label: 'بدون صوت', desc: 'رفيق يكتب كلامه ولا ينطقه' }].concat(BUDDY_VOICES.map(v => ({ id: v.id, label: v.label, desc: v.desc })));
-    openModal(`
-      <div class="imp settings">
-        <div class="imp-head">
-          <span class="imp-seal">${icon('sparkle')}</span>
-          <div>
-            <h3>صوت رفيق</h3>
-            <p>اختر نبرة صوت رفيق. اضغط أي خيار لتجربته، وسيُستخدم حيثما تكلّم رفيق داخل التطبيق.</p>
-          </div>
-        </div>
-        <div class="voice-list" role="radiogroup" aria-label="صوت رفيق">
-          ${rows.map(r => `
-            <button type="button" class="voice-opt ${r.id === current ? 'on' : ''}" data-voice="${r.id}" role="radio" aria-checked="${r.id === current ? 'true' : 'false'}">
-              <span class="vo-ico">${icon(r.id === 'off' ? 'x' : 'volume')}</span>
-              <span><b>${esc(r.label)}</b><small>${esc(r.desc)}</small></span>
-              <span class="vo-check">${r.id === current ? icon('check') : ''}</span>
-            </button>`).join('')}
-        </div>
-        <div class="imp-actions">
-          <button class="btn btn-ghost" id="voiceClose">إغلاق</button>
-        </div>
-        <p class="field-note center">النطق يستخدم محرّك الصوت العربي في جهازك. إن لم يكن متاحًا يبقى اختيارك محفوظًا دون صوت.</p>
-      </div>`, {
-      className: 'modal-wide',
-      focus: false,
-      onMount: m => {
-        m.querySelectorAll('[data-voice]').forEach(btn => btn.addEventListener('click', () => {
-          const id = btn.dataset.voice;
-          Store.s.buddyVoice = id;
-          Store.commit();
-          m.querySelectorAll('[data-voice]').forEach(b => {
-            const on = b.dataset.voice === id;
-            b.classList.toggle('on', on);
-            b.setAttribute('aria-checked', String(on));
-            b.querySelector('.vo-check').innerHTML = on ? icon('check') : '';
-          });
-          renderIcons(m);
-          const summary = $('#buddyVoiceSummary');
-          if (summary) summary.textContent = buddyVoiceLabel(id);
-          if (id === 'off') {
-            stopBuddyVoice();
-          } else {
-            stopBuddyVoice();
-            speakBuddy(sample, { profile: buddyVoiceProfile(id) });
-          }
-        }));
-        m.querySelector('#voiceClose').addEventListener('click', closeModal);
-      },
-    });
   },
 
   /* يفهم الاسم المكتوب: إذا انتهى بـ api يُفتح قسم المطوّر ويُزال من الاسم المعروض */
@@ -1582,7 +1510,6 @@ const App = {
         this.pending = null;
         closeModal();
         toast(`أضفنا «${src.title}»: ${wordLabel(words.length)} · ${stageLabel(stages.length)}`);
-        Sfx.complete();
         this.go('learn');
       } catch (e) {
         toast(e.message || 'تعذّرت الإضافة');
@@ -1791,7 +1718,6 @@ const App = {
           Store.s.onboarded = true;
           Store.commit();
           closeModal();
-          Sfx.complete();
           App.refresh();
         });
         setTimeout(() => m.querySelector('#obName').focus({ preventScroll: true }), 200);

@@ -595,7 +595,6 @@ const Buddy = (() => {
       const str = String(text == null ? '' : text);
       if (!str) return;
       bubble.setAttribute('aria-label', str);
-      if (typeof speakBuddy === 'function') speakBuddy(str);
       clearInterval(inst._typeTimer);
       bubble.classList.remove('is-hidden');
       bubble.classList.add('is-entering');

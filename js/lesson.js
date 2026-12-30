@@ -208,7 +208,6 @@ const Lesson = {
     if (!st || st.finished) return;
     st.flipped = true;
     this.render();
-    Sfx.tap();
   },
 
   rate(rating) {
@@ -230,7 +229,6 @@ const Lesson = {
 
     st.idx += 1;
     st.flipped = false;
-    Sfx.tap();
 
     if (st.idx >= st.cards.length) return this.finish();
     this.render();
@@ -259,7 +257,6 @@ const Lesson = {
     const tomorrow = source ? Curriculum.tomorrowStage(source) : null;
     const due = Curriculum.reviewStats().due;
 
-    Sfx.complete();
     confetti(1500);
 
     let note = '';

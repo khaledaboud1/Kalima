@@ -453,13 +453,16 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean speak(String text, float rate) {
-            return speakWith(text, rate, 1.05f, "en-US", "kalima-word");
-        }
-
-        /* نطق قصير لرفيق بالعربية (أو أي لغة) مع سرعة ونبرة حسب الصوت المختار */
-        @JavascriptInterface
-        public boolean speakText(String text, float rate, float pitch, String lang) {
-            return speakWith(text, rate, pitch, lang, "kalima-voice");
+            if (!speechReady || text == null || text.trim().isEmpty()
+                    || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
+            float speed = Math.max(0.5f, Math.min(2.0f, rate));
+            runOnUiThread(() -> {
+                if (!speechReady) return;
+                speech.setSpeechRate(speed);
+                speech.setPitch(1.05f);
+                speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kalima-word");
+            });
+            return true;
         }
 
         @JavascriptInterface
@@ -498,32 +501,5 @@ public final class MainActivity extends Activity {
                     .apply();
             scheduleReminder();
         }
-    }
-
-    private boolean speakWith(String text, float rate, float pitch, String lang, String utteranceId) {
-        final TextToSpeech tts = speech;
-        if (!speechReady || tts == null || text == null || text.trim().isEmpty()
-                || text.length() > TextToSpeech.getMaxSpeechInputLength()) return false;
-        Locale locale = Locale.US;
-        if (lang != null && lang.toLowerCase(Locale.ROOT).startsWith("ar")) locale = new Locale("ar");
-        int available;
-        try {
-            available = tts.isLanguageAvailable(locale);
-        } catch (Exception error) {
-            return false;
-        }
-        if (available == TextToSpeech.LANG_MISSING_DATA || available == TextToSpeech.LANG_NOT_SUPPORTED) return false;
-        final Locale useLocale = locale;
-        float speed = Math.max(0.5f, Math.min(2.2f, rate > 0 ? rate : 1f));
-        float tone = Math.max(0.5f, Math.min(2.0f, pitch > 0 ? pitch : 1f));
-        runOnUiThread(() -> {
-            if (!speechReady || speech == null) return;
-            int res = speech.setLanguage(useLocale);
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) return;
-            speech.setSpeechRate(speed);
-            speech.setPitch(tone);
-            speech.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
-        });
-        return true;
     }
 }

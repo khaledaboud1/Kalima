@@ -4519,46 +4519,6 @@ body {
 .settings-adv-panel { display: grid; gap: 18px; }
 .settings-adv-panel.hidden { display: none !important; }
 
-/* اختيار صوت رفيق */
-.voice-list { display: grid; gap: 8px; margin: 14px 0 4px; }
-.voice-opt {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 22px;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: border-color .15s ease, background .15s ease, transform .08s ease;
-}
-.voice-opt:hover { border-color: var(--ink); }
-.voice-opt:active { transform: translateY(1px); }
-.voice-opt.on {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  box-shadow: 0 2px 0 rgba(180, 82, 47, .35);
-}
-.voice-opt b { display: block; font-size: 14px; font-weight: 800; line-height: 1.5; }
-.voice-opt small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.5; }
-.vo-ico {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--pop-soft);
-  color: var(--pop-dark);
-}
-.voice-opt.on .vo-ico { background: #FFFCF4; color: var(--brand-dark); }
-.vo-ico svg, .vo-ico .icon, .vo-check svg, .vo-check .icon { width: 18px; height: 18px; }
-.vo-check { display: grid; place-items: center; color: var(--brand-dark); }
-
 /* انتقال الصفحات عند السحب الأفقي */
 @keyframes swipeFromLeft {
   from { opacity: .55; transform: translateX(-16px); }
@@ -4622,28 +4582,28 @@ html { text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
   .bottomnav {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
-    padding: 3px 6px calc(3px + env(safe-area-inset-bottom, 0px));
+    padding: 2px 5px;
     border-top-width: 2px;
     box-shadow: 0 -2px 0 rgba(20, 18, 26, 0.06);
   }
   .bn-item {
     flex-direction: row;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     min-height: 0;
-    padding: 7px 6px;
+    padding: 3px 4px;
     border-width: 1px;
-    border-radius: 9px;
-    font-size: 11px;
-    line-height: 1.2;
+    border-radius: 8px;
+    font-size: 10px;
+    line-height: 1.1;
   }
   .bn-item svg, .bn-item .icon {
-    width: 17px;
-    height: 17px;
-    font-size: 17px;
+    width: 15px;
+    height: 15px;
+    font-size: 15px;
     flex: none;
   }
-  .view { padding-bottom: 70px; }
+  .view { padding-bottom: 58px; }
   .hero-buddy { min-height: 230px; }
 }
 @media (max-width: 620px) {
